@@ -1,5 +1,12 @@
 import { Logo } from '@/components/logo'
-import { Box, Container, Heading, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import {
+  Box,
+  Container,
+  Heading,
+  SimpleGrid,
+  Stack,
+  Text,
+} from '@chakra-ui/react'
 import Link from 'next/link'
 
 const linkTree = [
@@ -13,17 +20,20 @@ const linkTree = [
       { label: 'Documentation', href: '/docs' },
       { label: 'Blog', href: '/blog' },
       { label: 'Changelog', href: '/changelog' },
-      { label: 'Affiliate program', href: 'https://saas-ui.affonso.io' },
+      { label: 'Affiliate program', href: '/affiliate' },
     ],
   },
   {
     title: 'Packages',
     items: [
       { label: 'All packages', href: '/packages' },
-      { label: 'Drizzle CRUD', href: '/packages/drizzle-crud' },
+      { label: 'Drizzle Secrets', href: '/packages/drizzle-secrets' },
       { label: 'Conditions', href: '/packages/conditions' },
       { label: 'Slingshot', href: '/packages/slingshot' },
-      { label: 'Better Auth React Query', href: '/packages/better-auth-react-query' },
+      {
+        label: 'Better Auth React Query',
+        href: '/packages/better-auth-react-query',
+      },
       { label: 'Iconx', href: '/packages/iconx' },
     ],
   },
@@ -40,7 +50,7 @@ const linkTree = [
 
 export const FooterSection = () => {
   return (
-    <footer role="contentinfo">
+    <Box as="footer" role="contentinfo" borderTopWidth="1px">
       <Container py="8" fontSize="sm">
         <Stack
           direction={{ base: 'column-reverse', md: 'row' }}
@@ -82,6 +92,6 @@ export const FooterSection = () => {
           </SimpleGrid>
         </Stack>
       </Container>
-    </footer>
+    </Box>
   )
 }

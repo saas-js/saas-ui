@@ -14,7 +14,17 @@ import {
   ViewportPosition,
 } from '../navigation-menu'
 
-export const Navigation = () => {
+// `pro` shows the Pricing link. Saas UI no longer sells anything, so only the
+// Saas.js-hosted pages (e.g. the blog) that reuse this header opt in.
+// `saasUiUrl` prefixes Saas UI paths; empty (relative) on saas-ui.dev, set to
+// the saas-ui.dev origin only where the nav renders on saas-js.com.
+export const Navigation = ({
+  pro = false,
+  saasUiUrl = '',
+}: {
+  pro?: boolean
+  saasUiUrl?: string
+}) => {
   return (
     <NavigationMenuRoot>
       <NavigationMenuList>
@@ -79,12 +89,16 @@ export const Navigation = () => {
             <NavigationMenuLink href="/blocks">Blocks</NavigationMenuLink>
           </NavigationMenuItem>
 
-          <NavigationMenuItem>
-            <NavigationMenuLink href="/pricing">Pricing</NavigationMenuLink>
-          </NavigationMenuItem>
+          {pro && (
+            <NavigationMenuItem>
+              <NavigationMenuLink href="/pricing">Pricing</NavigationMenuLink>
+            </NavigationMenuItem>
+          )}
 
           <NavigationMenuItem>
-            <NavigationMenuLink href="/docs">Docs</NavigationMenuLink>
+            <NavigationMenuLink href={`${saasUiUrl}/docs/getting-started/introduction`}>
+              Docs
+            </NavigationMenuLink>
           </NavigationMenuItem>
 
           <NavigationMenuItem>
@@ -126,7 +140,7 @@ export const Navigation = () => {
                 >
                   Explore the code.
                 </ListItem>
-                <ListItem title="Blog" href="/blog">
+                <ListItem title="Blog" href="https://www.saas-js.com/blog">
                   Read the latest posts.
                 </ListItem>
                 <ListItem title="Discord" href="/discord">

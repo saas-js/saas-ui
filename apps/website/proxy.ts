@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 
-import { resolveSaasUiRedirect } from '@/lib/seo/saas-ui-redirects'
+// Relative on purpose: install-all consumer `next build` compiles this
+// parent file with the nested project's `@/` map (`./src/*`).
+import { resolveSaasUiRedirect } from './lib/seo/saas-ui-redirects'
 
 export function proxy(request: NextRequest) {
   const host = request.headers.get('host') || ''
@@ -17,9 +19,24 @@ export function proxy(request: NextRequest) {
     host === 'saas-ui.dev' ||
     host === 'www.saas-ui.dev'
 
-  // Legal pages live outside `app/ui`, so rewriting them into `/ui` 404s them
+  // These routes live outside `app/ui`, so rewriting them into `/ui` 404s them
   // on saas-ui.dev. They are host-neutral — serve the shared route as-is.
-  const isSharedRoute = ['/license', '/privacy', '/terms'].includes(pathname)
+  // /checkout and /success are Polar payment paths used from both hosts.
+  // /affiliate is the Affonso referrals page (pixel lives on the shared layout).
+  // /a is the first-party Affonso proxy (pixel, track, signups, embed). `/r`
+  // stays the public registry, including the `/ui/r` rewrite on saas-ui.dev.
+  const isSharedRoute =
+    [
+      '/license',
+      '/privacy',
+      '/terms',
+      '/robots.txt',
+      '/checkout',
+      '/success',
+      '/affiliate',
+    ].includes(pathname) ||
+    pathname === '/a' ||
+    pathname.startsWith('/a/')
 
   // Handle /ui routes on saas-js (proxy to saas-ui content)
   if (isSaasJs && pathname.startsWith('/ui')) {

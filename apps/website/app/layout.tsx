@@ -1,10 +1,17 @@
+import type { CSSProperties } from 'react'
+
+import {
+  AFFONSO_API_BASE,
+  AFFONSO_COOKIE_DURATION_DAYS,
+  AFFONSO_PIXEL_SRC,
+  AFFONSO_PROGRAM_ID,
+} from '@/lib/affonso'
 import { websiteConfig } from '@/website.config'
 import type { Metadata } from 'next'
 import { Figtree, Inter, Outfit, Roboto } from 'next/font/google'
 import localFont from 'next/font/local'
 import { cookies, headers } from 'next/headers'
 import Script from 'next/script'
-import type { CSSProperties } from 'react'
 
 import { googleFontHref, selectedFontOptions } from '#components/theme/fonts'
 import {
@@ -98,18 +105,16 @@ export default async function RootLayout({
       })
     : []
 
-  const pirschCode =
+  const kobbeToken =
     site === 'sui'
-      ? '6VI7VAQoe3eG33JAw0giyqequwucCiou'
-      : '0wmOd91WUKqHhN2foO6rJdvW4Ak2Wscq'
+      ? '05bed818.9OIrhifVros4-_GPIVPuLpbvXe9UIwvm'
+      : '6a4ba45c.KZtuQMDk8V46XyyvUqub4H9NQ4E7qvmO'
 
   return (
     <html
       lang="en"
       className={`sui-theme ${inter.variable} ${figTree.variable} ${roboto.variable} ${outfit.variable} ${guton.variable}`}
-      style={
-        theme ? (themeStateToCssVars(theme) as CSSProperties) : undefined
-      }
+      style={theme ? (themeStateToCssVars(theme) as CSSProperties) : undefined}
       {...(theme ? themeStateToHtmlAttributes(theme) : {})}
       suppressHydrationWarning
     >
@@ -162,16 +167,18 @@ export default async function RootLayout({
         />
 
         <Script
-          id="pirschjs"
-          strategy="afterInteractive"
-          src="https://api.pirsch.io/pirsch.js"
-          data-code={pirschCode}
+          id="kobbe"
+          defer
+          src="https://app.kobbe.io/tracker.js"
+          data-token={kobbeToken}
         />
         <Script
-          id="pirscheventsjs"
+          id="affonso"
+          src={AFFONSO_PIXEL_SRC}
           strategy="afterInteractive"
-          src="https://api.pirsch.io/pirsch-events.js"
-          data-code={pirschCode}
+          data-affonso={AFFONSO_PROGRAM_ID}
+          data-cookie_duration={AFFONSO_COOKIE_DURATION_DAYS}
+          data-api-base={AFFONSO_API_BASE}
         />
         <Script src="https://app.lemonsqueezy.com/js/lemon.js" defer />
         <Script

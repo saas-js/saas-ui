@@ -1,5 +1,10 @@
 import { withContentCollections } from '@content-collections/next'
+import { initOpenNextCloudflareForDev } from '@opennextjs/cloudflare'
 import type { NextConfig } from 'next'
+import { execSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
+
+const workspaceRoot = fileURLToPath(new URL('../..', import.meta.url))
 
 const nextConfig = {
   typescript: {
@@ -8,9 +13,17 @@ const nextConfig = {
   experimental: {
     externalDir: true,
   },
+  outputFileTracingRoot: workspaceRoot,
+  outputFileTracingIncludes: {
+    '/*': [
+      './public/types/**/*',
+      './public/fonts/**/*',
+      '../compositions/src/examples/**/*',
+    ],
+  },
   async redirects() {
     const packageRedirects = [
-      'drizzle-crud',
+      'drizzle-secrets',
       'conditions',
       'iconx',
       'slingshot',
@@ -42,6 +55,10 @@ const nextConfig = {
         source: '/tanstack-start',
         destination: '/',
         permanent: true,
+        // Config redirects run on every host. Without this, saas-ui.dev
+        // /tanstack-start went to saas-ui.dev's own homepage; proxy.ts
+        // handles that host instead.
+        missing: [{ type: 'host', value: '.*saas-ui.*' }],
       },
       {
         source: '/docs/getting-started',
@@ -59,24 +76,46 @@ const nextConfig = {
         permanent: true,
       },
       ...packageRedirects,
+      // Drizzle CRUD was retired from the site; keep its old URLs (and the
+      // legacy /docs/drizzle-crud paths) landing somewhere useful.
+      {
+        source: '/packages/drizzle-crud/docs/advanced/filtering',
+        destination: '/packages/conditions/docs/integrations/drizzle',
+        permanent: true,
+      },
+      {
+        source: '/docs/drizzle-crud/advanced/filtering',
+        destination: '/packages/conditions/docs/integrations/drizzle',
+        permanent: true,
+      },
+      {
+        source: '/packages/drizzle-crud/:path*',
+        destination: '/packages',
+        permanent: true,
+      },
+      {
+        source: '/docs/drizzle-crud/:path*',
+        destination: '/packages',
+        permanent: true,
+      },
       {
         source: '/drizzle-orm-pagination',
-        destination: '/packages/drizzle-crud/docs/reference/core-operations',
+        destination: '/packages',
         permanent: true,
       },
       {
         source: '/drizzle-soft-delete',
-        destination: '/packages/drizzle-crud/docs/reference/core-operations',
+        destination: '/packages',
         permanent: true,
       },
       {
         source: '/drizzle-crud-generator',
-        destination: '/packages/drizzle-crud/docs/getting-started/basic-usage',
+        destination: '/packages',
         permanent: true,
       },
       {
         source: '/drizzle-filtering',
-        destination: '/packages/drizzle-crud/docs/advanced/filtering',
+        destination: '/packages/conditions/docs/integrations/drizzle',
         permanent: true,
       },
       {
@@ -112,14 +151,36 @@ const nextConfig = {
     return config
   },
   turbopack: {
+    root: workspaceRoot,
     resolveAlias: {
       '@saas-ui/assets': '../../packages/saas-ui-assets/src/index.ts',
       '@saas-ui/charts': '../../packages/saas-ui-charts/src/index.ts',
       '@saas-ui/chakra-preset':
         '../../packages/saas-ui-chakra-preset/src/index.ts',
+      // Subpaths would otherwise resolve to the package's (possibly stale)
+      // dist build, so registry templates that import a recipe directly
+      // render with an outdated copy in dev.
+      '@saas-ui/chakra-preset/recipes/*':
+        '../../packages/saas-ui-chakra-preset/src/theme/recipes/*.recipe.ts',
+      '@saas-ui/chakra-preset/slot-recipes/*':
+        '../../packages/saas-ui-chakra-preset/src/theme/slot-recipes/*.recipe.ts',
       '@saas-ui/hooks': '../../packages/saas-ui-hooks/src/index.ts',
     },
   },
 } satisfies NextConfig
 
-export default withContentCollections(nextConfig)
+export default Promise.resolve(withContentCollections(nextConfig)).then(
+  (config) => {
+    execSync('node scripts/generate-mdx-modules.mjs', {
+      cwd: fileURLToPath(new URL('.', import.meta.url)),
+      stdio: 'inherit',
+    })
+    return config
+  },
+)
+
+// Only for `next dev`. The helper starts wrangler/miniflare; `next build`
+// (Vercel and `cf:build`) must not do that.
+if (process.argv.includes('dev')) {
+  initOpenNextCloudflareForDev()
+}

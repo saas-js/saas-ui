@@ -35,14 +35,34 @@ const LogoLink = () => (
   </HStack>
 )
 
-const NAV_LINKS = [
-  { title: 'Docs', url: '/docs' },
-  { title: 'Pricing', url: '/pricing' },
-  { title: 'Resources', url: '/resources' },
+// "Resources" pointed at /resources, which has never been a route.
+// Changelog and Blog are the internal destinations from that menu.
+const getNavLinks = (saasUiUrl = '') => [
+  {
+    title: 'Docs',
+    url: `${saasUiUrl}/docs/getting-started/introduction`,
+  },
+  { title: 'Pricing', url: '/pricing', pro: true },
+  { title: 'Changelog', url: '/changelog' },
+  { title: 'Blog', url: 'https://www.saas-js.com/blog' },
   { title: 'Showcase', url: '/showcase' },
 ]
 
-const DesktopNav = () => (
+interface HeaderProps {
+  /**
+   * Show Pricing and Get Pro. Off on saas-ui.dev; only Saas.js pages that reuse
+   * this header (the blog) turn it on.
+   */
+  pro?: boolean
+  /**
+   * Origin prefixed to Saas UI links. Leave empty on saas-ui.dev so links stay
+   * relative (and work on any host, e.g. saas-ui.localhost); set it to
+   * https://saas-ui.dev on pages served from saas-js.com.
+   */
+  saasUiUrl?: string
+}
+
+const DesktopNav = ({ pro, saasUiUrl }: HeaderProps) => (
   <HStack gap="6" as="nav" aria-label="primary navigation">
     <HStack>
       <LogoLink />
@@ -54,7 +74,7 @@ const DesktopNav = () => (
       display={{ base: 'none', md: 'flex' }}
       flex="1"
     >
-      <Navigation />
+      <Navigation pro={pro} saasUiUrl={saasUiUrl} />
     </HStack>
     <HStack gap="0" justifyContent="flex-end">
       <CommandMenu
@@ -66,15 +86,19 @@ const DesktopNav = () => (
         </Link>
       </Button>
       <ColorModeButton />
-      <Separator orientation="vertical" height="4" mx="2" />
-      <LinkButton
-        href="/pricing"
-        colorPalette="accent"
-        variant="glass"
-        size="sm"
-      >
-        Get Pro
-      </LinkButton>
+      {pro && (
+        <>
+          <Separator orientation="vertical" height="4" mx="2" />
+          <LinkButton
+            href="/pricing"
+            colorPalette="accent"
+            variant="glass"
+            size="sm"
+          >
+            Get Pro
+          </LinkButton>
+        </>
+      )}
     </HStack>
   </HStack>
 )
@@ -106,10 +130,10 @@ const MobileNavCloseTrigger = () => (
   </Dialog.CloseTrigger>
 )
 
-const MobileNavContent = () => (
+const MobileNavContent = ({ pro, saasUiUrl }: HeaderProps) => (
   <Container>
     <Stack py="4" gap="4" color="white">
-      {NAV_LINKS.map((item) => (
+      {getNavLinks(saasUiUrl).filter((item) => pro || !item.pro).map((item) => (
         <Button key={item.title} variant="outline" colorPalette="teal" asChild>
           <Link href={item.url}>{item.title}</Link>
         </Button>
@@ -118,7 +142,7 @@ const MobileNavContent = () => (
   </Container>
 )
 
-const MobileNav = () => {
+const MobileNav = ({ pro, saasUiUrl }: HeaderProps) => {
   return (
     <Dialog.Root>
       <MobileNavTrigger />
@@ -129,13 +153,13 @@ const MobileNav = () => {
           <Spacer />
           <MobileNavCloseTrigger />
         </HeaderRoot>
-        <MobileNavContent />
+        <MobileNavContent pro={pro} saasUiUrl={saasUiUrl} />
       </Dialog.Content>
     </Dialog.Root>
   )
 }
 
-export const HeaderSection = () => {
+export const HeaderSection = ({ pro = false, saasUiUrl = '' }: HeaderProps) => {
   return (
     <Box
       position="fixed"
@@ -172,8 +196,8 @@ export const HeaderSection = () => {
         </LinkButton>
       </Stack>
       <Container py="2">
-        <DesktopNav />
-        <MobileNav />
+        <DesktopNav pro={pro} saasUiUrl={saasUiUrl} />
+        <MobileNav pro={pro} saasUiUrl={saasUiUrl} />
       </Container>
     </Box>
   )

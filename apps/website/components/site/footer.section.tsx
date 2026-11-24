@@ -1,17 +1,24 @@
 import { Logo } from '@/components/logo'
-import { Box, Container, Heading, SimpleGrid, Stack, Text } from '@chakra-ui/react'
+import {
+  Box,
+  Container,
+  Heading,
+  SimpleGrid,
+  Stack,
+  Text,
+} from '@chakra-ui/react'
 import Link from 'next/link'
 
-const linkTree = [
+const getLinkTree = (saasUiUrl = '') => [
   {
     title: 'Resources',
     items: [
+      { label: 'Affiliate program', href: '/affiliate' },
       {
-        label: 'Affiliate program',
-        href: 'https://saas-ui.lemonsqueezy.com/affiliates?aff_ref=nB1mj6rB',
+        label: 'Documentation',
+        href: `${saasUiUrl}/docs/getting-started/introduction`,
       },
-      { label: 'Documentation', href: '/docs' },
-      { label: 'Blog', href: '/blog' },
+      { label: 'Blog', href: 'https://www.saas-js.com/blog' },
       { label: 'Roadmap', href: 'https://roadmap.saas-ui.dev' },
       { label: 'Changelog', href: '/changelog' },
     ],
@@ -19,9 +26,12 @@ const linkTree = [
   {
     title: 'Products',
     items: [
-      { label: 'React components', href: '/docs/components' },
-      { label: 'Blocks', href: '/pro/blocks' },
-      { label: 'Figma UI kit', href: '/pro/figma' },
+      {
+        label: 'React components',
+        href: `${saasUiUrl}/docs/components/overview`,
+      },
+      { label: 'Blocks', href: `${saasUiUrl}/blocks` },
+      { label: 'Figma UI kit', href: `${saasUiUrl}/figma` },
 
       // Point each kit at its own page rather than the saas-js.com homepage.
       // These are sitewide links with exact-match anchor text, so they are the
@@ -45,7 +55,9 @@ const linkTree = [
   },
 ]
 
-export const FooterSection = () => {
+/** See `HeaderSection` for `saasUiUrl`. */
+export const FooterSection = ({ saasUiUrl = '' }: { saasUiUrl?: string }) => {
+  const linkTree = getLinkTree(saasUiUrl)
   return (
     <footer role="contentinfo">
       <Container py="8" fontSize="sm">

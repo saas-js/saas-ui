@@ -5,6 +5,10 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(import.meta.dirname, 'apps/website'),
+      'compositions/lib/color-palettes': path.resolve(
+        import.meta.dirname,
+        'apps/compositions/src/lib/color-palettes.ts',
+      ),
       '@saas-ui/test-utils': path.resolve(
         import.meta.dirname,
         'tooling/test-utils/src/index.ts',
@@ -34,6 +38,7 @@ export default defineConfig({
       'packages/saas-ui-*/**/*.test.{ts,tsx}',
       'apps/website/app/r/**/*.test.ts',
       'apps/website/proxy.test.ts',
+      'apps/palette/src/**/*.test.ts',
       'apps/website/components/ui/**/*.test.{ts,tsx}',
       'apps/website/lib/**/*.test.ts',
       'apps/website/registry/**/*.test.{ts,tsx}',

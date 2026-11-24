@@ -12,23 +12,23 @@ secret('refresh_token', { mode: 'decrypt' })
 secret('webhook_secret', { mode: 'encrypted' })
 ```
 
-| Mode                  | Read returns              | Use it for                                                  |
-| --------------------- | ------------------------- | ----------------------------------------------------------- |
-| `'masked'` (default)  | `'••••1234'`              | Values you only display, such as "API key ending in 1234". |
-| `'decrypt'`           | `SecretValue(••••1234)`   | Values your server code needs to call another service.     |
-| `'encrypted'`         | `'enc$v1$...'`            | Copying, re-keying, or decrypting later with `secrets`.    |
+| Mode                 | Read returns            | Use it for                                                 |
+| -------------------- | ----------------------- | ---------------------------------------------------------- |
+| `'masked'` (default) | `'••••1234'`            | Values you only display, such as "API key ending in 1234". |
+| `'decrypt'`          | `SecretValue(••••1234)` | Values your server code needs to call another service.     |
+| `'encrypted'`        | `'enc$v1$...'`          | Copying, re-keying, or decrypting later with `secrets`.    |
 
 ## `masked`
 
-The column decrypts the value and returns `••••` plus its last four
-characters. Values shorter than 12 characters, such as PINs or short
-passwords, come back as `••••` so they never leak most of their characters.
-This is the safe default: rows can go straight into API responses and
-settings screens. See [Masking](#masking) to change how values are masked.
+The column decrypts the value and returns `••••` plus its last four characters.
+Values shorter than 12 characters, such as PINs or short passwords, come back as
+`••••` so they never leak most of their characters. This is the safe default:
+rows can go straight into API responses and settings screens. See
+[Masking](#masking) to change how values are masked.
 
 The plaintext isn't reachable from a masked read. If some code paths need it,
-use `'decrypt'`, or declare a second column object for the same database
-column with a different mode.
+use `'decrypt'`, or declare a second column object for the same database column
+with a different mode.
 
 ## `decrypt`
 
@@ -46,9 +46,9 @@ const client = new Stripe(expose(row.secretKey))
 
 ## `encrypted`
 
-The column returns the stored ciphertext unchanged. Writing it back is a
-no-op for the encryption step, so this mode suits jobs that move or rotate
-values without needing the plaintext:
+The column returns the stored ciphertext unchanged. Writing it back is a no-op
+for the encryption step, so this mode suits jobs that move or rotate values
+without needing the plaintext:
 
 ```ts
 const value = secret.secrets.rotate(row.webhookSecret)
@@ -57,14 +57,14 @@ const value = secret.secrets.rotate(row.webhookSecret)
 ## Typing
 
 Columns are typed as `string`, the type of a masked or encrypted read. With
-`mode: 'decrypt'`, the runtime value is a `SecretValue`. Pass it to
-`expose()`, which accepts `SecretValue | string`.
+`mode: 'decrypt'`, the runtime value is a `SecretValue`. Pass it to `expose()`,
+which accepts `SecretValue | string`.
 
 ## Masking
 
-The `mask` option controls what `'masked'` reads return and how a
-`SecretValue` prints. Set a default for every column on the factory, and
-override it per column:
+The `mask` option controls what `'masked'` reads return and how a `SecretValue`
+prints. Set a default for every column on the factory, and override it per
+column:
 
 ```ts
 const secret = createDrizzleSecret(process.env.ENCRYPTION_KEY!, {
@@ -80,13 +80,12 @@ export const accounts = pgTable('accounts', {
 })
 ```
 
-| Option        | Default  | Description                                                         |
-| ------------- | -------- | ------------------------------------------------------------------- |
-| `visible`     | `4`      | Trailing characters to reveal. `0` never reveals anything.          |
-| `minLength`   | `12`     | Values shorter than this are fully masked.                          |
-| `placeholder` | `'••••'` | Replaces the hidden part of the value.                              |
+| Option        | Default  | Description                                                |
+| ------------- | -------- | ---------------------------------------------------------- |
+| `visible`     | `4`      | Trailing characters to reveal. `0` never reveals anything. |
+| `minLength`   | `12`     | Values shorter than this are fully masked.                 |
+| `placeholder` | `'••••'` | Replaces the hidden part of the value.                     |
 
-Pass a function instead of options for full control. It receives the
-plaintext and returns the display value, so keep it from returning more than
-you'd want in a log line.
-
+Pass a function instead of options for full control. It receives the plaintext
+and returns the display value, so keep it from returning more than you'd want in
+a log line.

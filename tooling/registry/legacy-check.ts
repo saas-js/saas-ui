@@ -118,7 +118,6 @@ export const migratedLegacyCheckScopes: readonly LegacyCheckScope[] = [
   { name: 'storybook-addon', root: 'tooling/storybook-addon' },
   { name: 'storybook-package', root: 'packages/storybook' },
   { name: 'palette', root: 'apps/palette' },
-  { name: 'panda-testing', root: 'apps/panda-testing' },
   { name: 'example-react-router', root: 'examples/react-router' },
   { name: 'example-remix', root: 'examples/remix-ts', optional: true },
   { name: 'example-tsrouter', root: 'examples/tsrouter' },
@@ -205,9 +204,13 @@ function location(source: string, offset: number) {
   }
 }
 
+/** Migration guides name the retired packages on purpose. */
+const MIGRATION_GUIDE_PATTERN = /^migrating-[^/]*\.mdx?$/
+
 function shouldReadFile(file: string, installableOnly: boolean) {
   const basename = path.basename(file)
   if (IGNORED_FILES.has(basename)) return false
+  if (MIGRATION_GUIDE_PATTERN.test(basename)) return false
   if (installableOnly && IGNORED_SOURCE_PATTERN.test(basename)) return false
   return SOURCE_EXTENSIONS.has(path.extname(basename))
 }

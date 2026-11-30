@@ -7,7 +7,7 @@
  * avoiding a parallel set of light, dark, and semantic output variables.
  */
 
-import { statusHues, warningTone } from './palette.ts'
+import { paletteSeeds, statusHues, warningTone } from './palette.ts'
 
 const baseSeed = 'var(--sui-base)'
 const accentSeed = 'var(--sui-accent)'
@@ -353,10 +353,11 @@ const warningValues = chromaticPalette(
   `max(l, ${warningTone.minLightness})`,
   `min(c, ${warningTone.maxChroma})`,
 )
+// Destructive is the red palette as-is, independent of the accent.
 const destructiveValues = chromaticPalette(
-  accentSeed,
-  accentForegroundTone,
-  statusHues.destructive,
+  `oklch(${paletteSeeds.red.l} ${paletteSeeds.red.c} ${paletteSeeds.red.h})`,
+  // Light text, matching paletteSeeds.red.foreground.
+  '1',
 )
 
 function paletteFromValues(values: ReturnType<typeof chromaticPalette>) {

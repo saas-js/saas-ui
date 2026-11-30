@@ -33,7 +33,7 @@ describe('CSS appearance contract', () => {
       'oklch(from var(--sui-accent) l c 260 / 1)',
     )
     expect(appearanceColors.destructive.solid.value).toBe(
-      'oklch(from var(--sui-accent) l c 25 / 1)',
+      'oklch(from oklch(0.55 0.22 25) l c h / 1)',
     )
     expect(appearanceColors.interaction.selected.value).toBe(
       '{colors.accent.subtle}',

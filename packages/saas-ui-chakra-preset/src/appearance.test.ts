@@ -31,7 +31,7 @@ describe('createAppearance', () => {
     expect(appearance.success.solid.value._light).toBe('oklch(0.6 0.18 150)')
     expect(appearance.warning.solid.value._light).toBe('oklch(0.77 0.18 70)')
     expect(appearance.info.solid.value._light).toBe('oklch(0.6 0.18 260)')
-    expect(appearance.destructive.solid.value._light).toBe('oklch(0.6 0.18 25)')
+    expect(appearance.destructive.solid.value._light).toBe('oklch(0.55 0.22 25)')
     expect(appearance.sidebar.bg.value).toEqual({
       _light: 'oklch(0.95 0.007 215)',
       _dark: 'oklch(0.1 0.01 215)',

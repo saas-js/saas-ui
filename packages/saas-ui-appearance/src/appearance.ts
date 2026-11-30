@@ -17,6 +17,7 @@ export type ContrastLevel = 'soft' | 'normal' | 'strong'
 
 import {
   type ForegroundTone,
+  paletteSeeds,
   statusHues,
   warningTone,
 } from './palette.ts'
@@ -767,10 +768,8 @@ export function createAppearance(
         },
         mode,
       ),
-      destructive: createAccent(
-        { ...resolved.accent, h: statusHues.destructive },
-        mode,
-      ),
+      // Destructive is the red palette as-is, independent of the accent.
+      destructive: createAccent(paletteSeeds.red, mode),
       sidebar: createSidebar(resolved.sidebar, mode),
     }
 

@@ -43,7 +43,7 @@ describe('createAppearanceThemeVars', () => {
     expect(vars.successSolid).toBe('oklch(0.6 0.18 150)')
     expect(vars.warningSolid).toBe('oklch(0.77 0.18 70)')
     expect(vars.infoSolid).toBe('oklch(0.6 0.18 260)')
-    expect(vars.destructiveSolid).toBe('oklch(0.6 0.18 25)')
+    expect(vars.destructiveSolid).toBe('oklch(0.55 0.22 25)')
   })
 })
 

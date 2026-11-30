@@ -29,7 +29,7 @@ describe('createAppearance', () => {
     expect(appearance.bg.DEFAULT.value._dark).toContain('225')
     expect(appearance.accent.solid.value._light).toBe('oklch(0.6 0.18 235)')
     expect(appearance.success.solid.value._light).toBe('oklch(0.6 0.18 150)')
-    expect(appearance.warning.solid.value._light).toBe('oklch(0.6 0.18 50)')
+    expect(appearance.warning.solid.value._light).toBe('oklch(0.77 0.18 70)')
     expect(appearance.info.solid.value._light).toBe('oklch(0.6 0.18 260)')
     expect(appearance.destructive.solid.value._light).toBe('oklch(0.6 0.18 25)')
     expect(appearance.sidebar.bg.value).toEqual({

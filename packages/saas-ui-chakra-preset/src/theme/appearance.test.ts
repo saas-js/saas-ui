@@ -27,7 +27,7 @@ describe('CSS appearance contract', () => {
       'oklch(from var(--sui-accent) l c 150 / 1)',
     )
     expect(appearanceColors.warning.solid.value).toBe(
-      'oklch(from var(--sui-accent) l c 50 / 1)',
+      'oklch(from var(--sui-accent) max(l, 0.77) min(c, 0.18) 70 / 1)',
     )
     expect(appearanceColors.info.solid.value).toBe(
       'oklch(from var(--sui-accent) l c 260 / 1)',

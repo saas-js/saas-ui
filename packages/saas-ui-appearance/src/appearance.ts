@@ -18,6 +18,7 @@ export type ContrastLevel = 'soft' | 'normal' | 'strong'
 import {
   type ForegroundTone,
   statusHues,
+  warningTone,
 } from './palette.ts'
 
 export {
@@ -28,6 +29,7 @@ export {
   paletteNames,
   paletteSeeds,
   statusHues,
+  warningTone,
 } from './palette.ts'
 export type {
   ColorPalette,
@@ -755,7 +757,16 @@ export function createAppearance(
       accent: createAccent(resolved.accent, mode),
       info: createAccent({ ...resolved.accent, h: statusHues.info }, mode),
       success: createAccent({ ...resolved.accent, h: statusHues.success }, mode),
-      warning: createAccent({ ...resolved.accent, h: statusHues.warning }, mode),
+      warning: createAccent(
+        {
+          ...resolved.accent,
+          h: statusHues.warning,
+          l: Math.max(resolved.accent.l, warningTone.minLightness),
+          c: Math.min(resolved.accent.c, warningTone.maxChroma),
+          foreground: warningTone.foreground,
+        },
+        mode,
+      ),
       destructive: createAccent(
         { ...resolved.accent, h: statusHues.destructive },
         mode,

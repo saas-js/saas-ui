@@ -276,8 +276,20 @@ export const paletteSeeds = {
 export const statusHues = {
   info: 260,
   success: 150,
-  warning: 50,
+  warning: 70,
   destructive: 25,
+} as const
+
+/**
+ * Warning can't reuse the accent lightness like the other status colors: at a
+ * typical accent lightness (~0.5) an amber hue turns brown and an orange one
+ * reads as destructive. It is lifted into the amber range and carries dark
+ * text on its solid color.
+ */
+export const warningTone = {
+  minLightness: 0.77,
+  maxChroma: 0.18,
+  foreground: 'dark' as ForegroundTone,
 } as const
 
 export type StatusColorPalette = keyof typeof statusHues

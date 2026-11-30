@@ -7,6 +7,7 @@ export {
   paletteSeeds,
   scaleSteps,
   statusHues,
+  warningTone,
 } from '@saas-ui/appearance'
 export type {
   ColorPalette,

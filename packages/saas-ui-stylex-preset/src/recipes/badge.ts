@@ -30,8 +30,6 @@ export const badgeVariants = stylex.create({
   subtle: {
     backgroundColor: colorPalette.subtle,
     color: colorPalette.fg,
-    boxShadow: 'inset 0 0 0px 1px var(--shadow-color)',
-    '--shadow-color': colorPalette.border,
   },
   outline: {
     color: colorPalette.fg,

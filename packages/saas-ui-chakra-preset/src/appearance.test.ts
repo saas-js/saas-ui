@@ -28,10 +28,11 @@ describe('createAppearance', () => {
 
     expect(appearance.bg.DEFAULT.value._dark).toContain('225')
     expect(appearance.accent.solid.value._light).toBe('oklch(0.6 0.18 235)')
-    expect(appearance.success.solid.value._light).toBe('oklch(0.6 0.18 150)')
-    expect(appearance.warning.solid.value._light).toBe('oklch(0.6 0.18 50)')
-    expect(appearance.info.solid.value._light).toBe('oklch(0.6 0.18 260)')
-    expect(appearance.destructive.solid.value._light).toBe('oklch(0.6 0.18 25)')
+    // Status colors use their named palettes, independent of the accent.
+    expect(appearance.success.solid.value._light).toBe('oklch(0.55 0.22 150)')
+    expect(appearance.warning.solid.value._light).toBe('oklch(0.8 0.22 80)')
+    expect(appearance.info.solid.value._light).toBe('oklch(0.54 0.22 260)')
+    expect(appearance.destructive.solid.value._light).toBe('oklch(0.55 0.22 25)')
     expect(appearance.sidebar.bg.value).toEqual({
       _light: 'oklch(0.95 0.007 215)',
       _dark: 'oklch(0.1 0.01 215)',

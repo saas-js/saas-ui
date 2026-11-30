@@ -17,9 +17,7 @@ describe('createAppearance', () => {
     expect(appearance.accent.solid.value._light).toBe(
       'oklch(0.511 0.262 276.966)',
     )
-    expect(appearance.success.solid.value._light).toBe(
-      'oklch(0.511 0.262 150)',
-    )
+    expect(appearance.success.solid.value._light).toBe('oklch(0.55 0.22 150)')
   })
 })
 

@@ -7,7 +7,7 @@
  * avoiding a parallel set of light, dark, and semantic output variables.
  */
 
-import { statusHues } from './palette.ts'
+import { paletteSeeds, statusPalettes } from './palette.ts'
 
 const baseSeed = 'var(--sui-base)'
 const accentSeed = 'var(--sui-accent)'
@@ -331,26 +331,19 @@ const appearanceValues = {
 } as const
 
 const accentValues = chromaticPalette(accentSeed, accentForegroundTone)
-const infoValues = chromaticPalette(
-  accentSeed,
-  accentForegroundTone,
-  statusHues.info,
-)
-const successValues = chromaticPalette(
-  accentSeed,
-  accentForegroundTone,
-  statusHues.success,
-)
-const warningValues = chromaticPalette(
-  accentSeed,
-  accentForegroundTone,
-  statusHues.warning,
-)
-const destructiveValues = chromaticPalette(
-  accentSeed,
-  accentForegroundTone,
-  statusHues.destructive,
-)
+function statusValues(status: keyof typeof statusPalettes) {
+  const seed = paletteSeeds[statusPalettes[status]]
+  return chromaticPalette(
+    `oklch(${seed.l} ${seed.c} ${seed.h})`,
+    // Foreground tone: 0 = dark text, 1 = light text.
+    seed.foreground === 'dark' ? '0' : '1',
+  )
+}
+
+const infoValues = statusValues('info')
+const successValues = statusValues('success')
+const warningValues = statusValues('warning')
+const destructiveValues = statusValues('destructive')
 
 function paletteFromValues(values: ReturnType<typeof chromaticPalette>) {
   return {

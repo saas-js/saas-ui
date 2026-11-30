@@ -13,6 +13,7 @@ export {
   createScale,
   paletteSeeds,
   statusHues,
+  statusPalettes,
 } from './theme/palette.ts'
 export type {
   AccentSeed,

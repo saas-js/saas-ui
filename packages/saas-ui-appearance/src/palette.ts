@@ -272,12 +272,24 @@ export const paletteSeeds = {
   rose: { h: 16, c: 0.22, l: 0.55, foreground: 'light' },
 } as const satisfies Record<string, PaletteSeed>
 
-/** Semantic hues that reuse the accent lightness and chroma. */
+/**
+ * The named palette each status color is based on. Status colors use these
+ * seeds as-is, independent of the accent, so a light or dark accent can't turn
+ * them into pastels or make warning and destructive look alike.
+ */
+export const statusPalettes = {
+  info: 'blue',
+  success: 'green',
+  warning: 'amber',
+  destructive: 'red',
+} as const satisfies Record<string, keyof typeof paletteSeeds>
+
+/** Hues of the status palettes. */
 export const statusHues = {
-  info: 260,
-  success: 150,
-  warning: 50,
-  destructive: 25,
+  info: paletteSeeds[statusPalettes.info].h,
+  success: paletteSeeds[statusPalettes.success].h,
+  warning: paletteSeeds[statusPalettes.warning].h,
+  destructive: paletteSeeds[statusPalettes.destructive].h,
 } as const
 
 export type StatusColorPalette = keyof typeof statusHues

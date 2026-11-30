@@ -9,6 +9,7 @@ export {
   paletteNames,
   paletteSeeds,
   statusHues,
+  statusPalettes,
 } from './appearance.ts'
 export type {
   AccentSeed,

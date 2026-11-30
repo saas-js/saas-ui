@@ -6,6 +6,7 @@ export {
   paletteSeeds,
   resolveAppearanceSeeds,
   statusHues,
+  statusPalettes,
 } from '@saas-ui/appearance'
 export type {
   AccentSeed,

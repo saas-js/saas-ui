@@ -1,5 +1,12 @@
 # @saas-ui/test-utils
 
+## 5.0.1
+
+### Patch Changes
+
+- Updated dependencies [a76dac2]
+  - @saas-ui/chakra-preset@3.0.1
+
 ## 5.0.0
 
 ### Major Changes

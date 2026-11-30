@@ -1,5 +1,13 @@
 # palette
 
+## 2.0.2
+
+### Patch Changes
+
+- Updated dependencies [a76dac2]
+  - @saas-ui/appearance@0.1.1
+  - @saas-ui/chakra-preset@3.0.1
+
 ## 2.0.1
 
 ### Patch Changes

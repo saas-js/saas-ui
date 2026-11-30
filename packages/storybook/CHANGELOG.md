@@ -1,5 +1,13 @@
 # saas-ui-storybook
 
+## 3.0.1
+
+### Patch Changes
+
+- Updated dependencies [a76dac2]
+  - @saas-ui/chakra-preset@3.0.1
+  - @saas-ui/storybook-addon@7.0.0
+
 ## 3.0.0
 
 ### Major Changes

@@ -34,15 +34,15 @@ describe('createAppearanceCssVars', () => {
 })
 
 describe('createAppearanceThemeVars', () => {
-  it('bakes status palettes from the accent treatment', () => {
+  it('bakes status palettes from their named palettes, not the accent', () => {
     const vars = createAppearanceThemeVars({
       accent: { l: 0.6, c: 0.18, h: 235, foreground: 'light' },
     })
 
     expect(vars.accentSolid).toBe('oklch(0.6 0.18 235)')
-    expect(vars.successSolid).toBe('oklch(0.6 0.18 150)')
-    expect(vars.warningSolid).toBe('oklch(0.77 0.18 70)')
-    expect(vars.infoSolid).toBe('oklch(0.6 0.18 260)')
+    expect(vars.successSolid).toBe('oklch(0.55 0.22 150)')
+    expect(vars.warningSolid).toBe('oklch(0.8 0.22 80)')
+    expect(vars.infoSolid).toBe('oklch(0.54 0.22 260)')
     expect(vars.destructiveSolid).toBe('oklch(0.55 0.22 25)')
   })
 })

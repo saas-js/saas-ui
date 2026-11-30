@@ -6,7 +6,7 @@
  * axes. The framework semantic tokens contain the final formulas directly,
  * avoiding a parallel set of light, dark, and semantic output variables.
  */
-import { paletteSeeds, statusHues, warningTone } from './palette.ts'
+import { paletteSeeds, statusPalettes } from './palette.ts'
 
 const baseSeed = 'var(--sui-base)'
 const accentSeed = 'var(--sui-accent)'
@@ -73,33 +73,29 @@ function chromaticPalette(
   seed: string,
   tone: string,
   hue: string | number = 'h',
-  // Lightness and chroma of the solid color, as expressions on the seed.
-  l = 'l',
-  c = 'c',
 ) {
-  const fgChroma = `min(calc(${c} * 0.65), 0.18)`
   return {
     contrast: contrastForeground(seed, tone, 1, hue),
     fg: lightDark(
-      relativeColor(seed, `min(${l}, 0.44)`, fgChroma, 1, hue),
-      relativeColor(seed, `max(${l}, 0.78)`, fgChroma, 1, hue),
+      relativeColor(seed, 'min(l, 0.44)', 'min(calc(c * 0.65), 0.18)', 1, hue),
+      relativeColor(seed, 'max(l, 0.78)', 'min(calc(c * 0.65), 0.18)', 1, hue),
     ),
     muted: lightDark(
-      relativeColor(seed, l, c, 0.07, hue),
-      relativeColor(seed, l, c, 0.1, hue),
+      relativeColor(seed, 'l', 'c', 0.07, hue),
+      relativeColor(seed, 'l', 'c', 0.1, hue),
     ),
     subtle: lightDark(
-      relativeColor(seed, l, c, 0.11, hue),
-      relativeColor(seed, l, c, 0.16, hue),
+      relativeColor(seed, 'l', 'c', 0.11, hue),
+      relativeColor(seed, 'l', 'c', 0.16, hue),
     ),
     emphasized: lightDark(
-      relativeColor(seed, l, c, 0.18, hue),
-      relativeColor(seed, l, c, 0.24, hue),
+      relativeColor(seed, 'l', 'c', 0.18, hue),
+      relativeColor(seed, 'l', 'c', 0.24, hue),
     ),
-    solid: relativeColor(seed, l, c, 1, hue),
+    solid: relativeColor(seed, 'l', 'c', 1, hue),
     border: lightDark(
-      relativeColor(seed, l, c, 0.32, hue),
-      relativeColor(seed, l, c, 0.44, hue),
+      relativeColor(seed, 'l', 'c', 0.32, hue),
+      relativeColor(seed, 'l', 'c', 0.44, hue),
     ),
   }
 }
@@ -334,30 +330,19 @@ const appearanceValues = {
 } as const
 
 const accentValues = chromaticPalette(accentSeed, accentForegroundTone)
-const infoValues = chromaticPalette(
-  accentSeed,
-  accentForegroundTone,
-  statusHues.info,
-)
-const successValues = chromaticPalette(
-  accentSeed,
-  accentForegroundTone,
-  statusHues.success,
-)
-const warningValues = chromaticPalette(
-  accentSeed,
-  // Foreground tone: 0 = dark text, 1 = light text.
-  warningTone.foreground === 'dark' ? '0' : '1',
-  statusHues.warning,
-  `max(l, ${warningTone.minLightness})`,
-  `min(c, ${warningTone.maxChroma})`,
-)
-// Destructive is the red palette as-is, independent of the accent.
-const destructiveValues = chromaticPalette(
-  `oklch(${paletteSeeds.red.l} ${paletteSeeds.red.c} ${paletteSeeds.red.h})`,
-  // Light text, matching paletteSeeds.red.foreground.
-  '1',
-)
+function statusValues(status: keyof typeof statusPalettes) {
+  const seed = paletteSeeds[statusPalettes[status]]
+  return chromaticPalette(
+    `oklch(${seed.l} ${seed.c} ${seed.h})`,
+    // Foreground tone: 0 = dark text, 1 = light text.
+    seed.foreground === 'dark' ? '0' : '1',
+  )
+}
+
+const infoValues = statusValues('info')
+const successValues = statusValues('success')
+const warningValues = statusValues('warning')
+const destructiveValues = statusValues('destructive')
 
 function paletteFromValues(values: ReturnType<typeof chromaticPalette>) {
   return {

@@ -23,14 +23,15 @@ describe('CSS appearance contract', () => {
     expect(appearanceColors.accent.solid.value).toBe(
       'oklch(from var(--sui-accent) l c h / 1)',
     )
+    // Status colors use their named palettes, independent of the accent.
     expect(appearanceColors.success.solid.value).toBe(
-      'oklch(from var(--sui-accent) l c 150 / 1)',
+      'oklch(from oklch(0.55 0.22 150) l c h / 1)',
     )
     expect(appearanceColors.warning.solid.value).toBe(
-      'oklch(from var(--sui-accent) max(l, 0.77) min(c, 0.18) 70 / 1)',
+      'oklch(from oklch(0.8 0.22 80) l c h / 1)',
     )
     expect(appearanceColors.info.solid.value).toBe(
-      'oklch(from var(--sui-accent) l c 260 / 1)',
+      'oklch(from oklch(0.54 0.22 260) l c h / 1)',
     )
     expect(appearanceColors.destructive.solid.value).toBe(
       'oklch(from oklch(0.55 0.22 25) l c h / 1)',

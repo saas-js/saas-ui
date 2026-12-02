@@ -41,6 +41,7 @@ const linkTree = [
     title: 'Company',
     items: [
       { label: 'Saas UI', href: 'https://saas-ui.dev' },
+      { label: 'StyleX blocks', href: 'https://stylexblocks.com' },
       { label: 'License', href: '/license' },
       { label: 'Privacy', href: '/privacy' },
       { label: 'Terms', href: '/terms' },

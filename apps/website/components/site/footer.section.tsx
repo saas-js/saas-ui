@@ -31,6 +31,7 @@ const getLinkTree = (saasUiUrl = '') => [
         href: `${saasUiUrl}/docs/components/overview`,
       },
       { label: 'Blocks', href: `${saasUiUrl}/blocks` },
+      { label: 'StyleX blocks', href: 'https://stylexblocks.com' },
       { label: 'Figma UI kit', href: `${saasUiUrl}/figma` },
       { label: 'Starter kits', href: `${saasUiUrl}/starter-kits` },
 

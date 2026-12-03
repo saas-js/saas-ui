@@ -6,6 +6,9 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description: 'Read the Saas UI Privacy Policy',
+  // Served on both hosts (proxy.ts shared routes); saas-ui.dev is canonical so
+  // Google stops reporting the saas-js.com copy as a duplicate.
+  alternates: { canonical: 'https://saas-ui.dev/privacy' },
 }
 
 const PrivacyPolicy = () => {

@@ -7,6 +7,9 @@ import ReactMarkdown from 'react-markdown'
 export const metadata: Metadata = {
   title: 'Terms of service',
   description: 'Read the Saas UI Terms of service',
+  // Served on both hosts (proxy.ts shared routes); saas-ui.dev is canonical so
+  // Google stops reporting the saas-js.com copy as a duplicate.
+  alternates: { canonical: 'https://saas-ui.dev/terms' },
 }
 
 const Terms = () => {

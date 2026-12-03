@@ -7,6 +7,9 @@ import ReactMarkdown from 'react-markdown'
 export const metadata: Metadata = {
   title: 'License',
   description: 'Read the Saas UI License Agreement',
+  // Served on both hosts (proxy.ts shared routes); saas-ui.dev is canonical so
+  // Google stops reporting the saas-js.com copy as a duplicate.
+  alternates: { canonical: 'https://saas-ui.dev/license' },
 }
 
 const License = () => {

@@ -50,7 +50,7 @@ function entries(): Entry[] {
   const changelogs: Entry[] = allChangelogs
     .filter((entry) => entry.products?.includes('saas-ui') !== false)
     .map((entry) => ({
-      path: `/${entry.slug}`,
+      path: `/changelog/${entry.slug}`,
       lastModified: new Date(entry.publishedAt),
       changeFrequency: 'monthly',
       priority: 0.5,

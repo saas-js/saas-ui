@@ -1,9 +1,15 @@
 ---
 title: API
-description: Exports from drizzle-secrets and drizzle-secrets/drizzle.
+description: Exports from drizzle-secrets, drizzle-secrets/pg, drizzle-secrets/sqlite and drizzle-secrets/context.
 ---
 
-## `drizzle-secrets/drizzle`
+## `drizzle-secrets/pg` and `drizzle-secrets/sqlite`
+
+The two entries export the same API. `drizzle-secrets/pg` builds columns with
+`drizzle-orm/pg-core`, `drizzle-secrets/sqlite` with `drizzle-orm/sqlite-core`.
+The ciphertext format is the same.
+
+`drizzle-secrets/drizzle` is a deprecated alias of `drizzle-secrets/pg`.
 
 ### `createDrizzleSecret(input)`
 
@@ -13,14 +19,16 @@ Creates a column builder bound to a set of keys.
 createDrizzleSecret(encryptionKey: string, options?: { mask?: Mask }): SecretColumn
 createDrizzleSecret(config: SecretsConfig, options?: { mask?: Mask }): SecretColumn
 createDrizzleSecret(secrets: Secrets, options?: { mask?: Mask }): SecretColumn
+createDrizzleSecret(keyContext: KeyContext, options?: { mask?: Mask }): SecretColumn
 ```
 
-`options.mask` is the default masking for every column it creates.
+`options.mask` is the default masking for every column it creates. With a
+`KeyContext`, columns use the keys of the active scope. See
+[Scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys).
 
 ### `secret(name, options?)`
 
-The builder returned by `createDrizzleSecret`. Returns a Postgres `text`
-custom column.
+The builder returned by `createDrizzleSecret`. Returns a `text` custom column.
 
 | Option | Type                                   | Default                  |
 | ------ | -------------------------------------- | ------------------------ |
@@ -68,6 +76,50 @@ mask('sk-live-abcdef1234', { visible: 0 }) // '••••'
 `DEFAULT_MASK` holds the defaults: `{ visible: 4, minLength: 12, placeholder: '••••' }`.
 See [Masking](/packages/drizzle-secrets/docs/guides/read-modes#masking).
 
+## `drizzle-secrets/context`
+
+### `createKeyContext(options)`
+
+Creates a context for scoped keys, such as a key per workspace. See
+[Scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys).
+
+```ts
+createKeyContext(options: KeyContextOptions): KeyContext
+```
+
+| Option         | Type                                                     | Default                       | Description                                                                           |
+| -------------- | -------------------------------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------- |
+| `load`         | `(scopeId: string) => ScopeKeys \| Promise<ScopeKeys>`   | required                      | Loads a scope's keys, for example by unwrapping them with a KMS.                      |
+| `aad`          | `boolean`                                                | `true`                        | Binds values to their scope ID with [AAD](/packages/drizzle-secrets/docs/guides/aad). |
+| `cache`        | `false \| { ttl?: number; max?: number }`                | `{ ttl: 300_000, max: 1000 }` | Caches loaded keys in memory. `ttl` is in milliseconds.                               |
+| `fallbackKeys` | `Record<string, EncryptionKey> \| KeyResolver`           | none                          | Keys used to decrypt values written before scoped keys. Never used to encrypt.        |
+
+### `ScopeKeys`
+
+```ts
+interface ScopeKeys {
+  /** Keys by version, e.g. { v1, v2 }. Versions can't contain "." or "$". */
+  keys: Record<string, EncryptionKey>
+  /** The version used for new encryptions. */
+  current: string
+}
+```
+
+A scope's key IDs are `<scopeId>.<version>`.
+
+### `KeyContext`
+
+| Member                   | Description                                                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| `secrets`                | A `Secrets` instance that uses the active scope's keys. Columns use it.                                           |
+| `run(scopeId, fn)`       | Loads the scope's keys and runs `fn` with the scope active, including async work. Returns a promise of the result. |
+| `forScope(scopeId)`      | Returns a promise of a `Secrets` bound to one scope, for manual `encrypt`/`decrypt` where no scope is active.     |
+| `invalidate(scopeId?)`   | Drops cached keys for a scope, or for all scopes.                                                                 |
+| `current()`              | `{ scopeId, keyId }` of the active scope, or `undefined`.                                                         |
+
+Encrypting with no active scope throws, and so does decrypting a value that
+belongs to another scope.
+
 ## `drizzle-secrets`
 
 ### `createSecrets(input)`
@@ -82,23 +134,37 @@ A single string key is registered under the ID `default`.
 ### `SecretsConfig`
 
 ```ts
+/** A base64-encoded string or a 32-byte Buffer. */
+type EncryptionKey = string | Uint8Array
+
+/** Looks up a key by ID. Must be synchronous. */
+type KeyResolver = (keyId: string) => EncryptionKey | undefined
+
 interface SecretsConfig {
-  /** Key ID → base64-encoded 32-byte key. */
-  keys: Record<string, string>
+  /** Key ID → key, or a function that resolves a key by ID. */
+  keys: Record<string, EncryptionKey> | KeyResolver
   /** Key used for new encryptions. Must be present in `keys`. */
-  currentKeyId: string
+  currentKeyId: string | (() => string | undefined)
+  /** Optional AAD for every call. */
+  aad?: string | ((keyId: string) => string | undefined)
 }
 ```
 
+Key IDs can't contain `$`. When `currentKeyId` returns `undefined`, `encrypt`
+throws instead of falling back to another key.
+
 ### `Secrets`
 
-| Method                    | Description                                                         |
-| ------------------------- | ------------------------------------------------------------------- |
-| `encrypt(plaintext)`      | Encrypts with the current key.                                      |
-| `decrypt(ciphertext)`     | Decrypts with the key named in the ciphertext.                      |
-| `needsRotation(value)`    | `true` if the value was encrypted with a key other than the current one. |
-| `rotate(value)`           | Re-encrypts with the current key, or returns the value unchanged.   |
-| `isEncrypted(value)`      | `true` if the string has the `enc$...` format.                      |
+| Method                          | Description                                                                                         |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `encrypt(plaintext, options?)`  | Encrypts with the current key.                                                                      |
+| `decrypt(ciphertext, options?)` | Decrypts with the key named in the ciphertext.                                                      |
+| `needsRotation(value)`          | `true` if the value was encrypted with a key other than the current one.                            |
+| `rotate(value, aad?)`           | Re-encrypts with the current key, or returns the value unchanged. With `{ from, to }`, also changes the AAD and always re-encrypts. |
+| `isEncrypted(value)`            | `true` if the string has the `enc$...` format.                                                      |
+
+`options` is `{ aad?: string }` and overrides the configured `aad` for that
+call. See [AAD](/packages/drizzle-secrets/docs/guides/aad).
 
 ### `generateKey()`
 
@@ -117,4 +183,4 @@ enc$<keyId>$<iv>$<authTag>$<ciphertext>
 
 AES-256-GCM, with a 12-byte random IV and a 16-byte auth tag. Binary
 segments are base64url-encoded. If a value has been tampered with, or the
-wrong key is used, decryption throws.
+wrong key or AAD is used, decryption throws. AAD isn't stored in the value.

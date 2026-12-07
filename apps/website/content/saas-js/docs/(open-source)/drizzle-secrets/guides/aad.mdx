@@ -1,0 +1,75 @@
+---
+title: AAD
+description: Bind encrypted values to a workspace or other context with additional authenticated data.
+---
+
+AAD (additional authenticated data) binds a ciphertext to a value you choose,
+such as a workspace ID. Decrypting with a different or missing AAD fails, so a
+value copied into another workspace's row can't be read there, even if both
+workspaces share a key.
+
+AAD isn't stored in the ciphertext and doesn't change its format. You pass the
+same value again when you decrypt.
+
+<Callout>
+  With [scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys), AAD is
+  on by default and set to the scope ID for you. This page covers using AAD
+  directly with `createSecrets`.
+</Callout>
+
+## Use AAD
+
+Set a default for every call:
+
+```ts
+import { createSecrets } from 'drizzle-secrets'
+
+const secrets = createSecrets({
+  keys: { v1: process.env.ENCRYPTION_KEY! },
+  currentKeyId: 'v1',
+  aad: workspace.id,
+})
+
+const encrypted = secrets.encrypt('sk-live-abcdef1234')
+secrets.decrypt(encrypted) // works
+```
+
+Or pass it per call, which overrides the default:
+
+```ts
+const encrypted = secrets.encrypt('sk-live-abcdef1234', { aad: workspace.id })
+
+secrets.decrypt(encrypted, { aad: workspace.id }) // 'sk-live-abcdef1234'
+secrets.decrypt(encrypted, { aad: otherWorkspace.id }) // throws
+secrets.decrypt(encrypted) // throws
+```
+
+`aad` can also be a function of the key ID, `(keyId) => string | undefined`,
+for AAD that depends on the key or the current request.
+
+## Adopting AAD on existing data
+
+Because AAD isn't stored, a ciphertext doesn't record whether it was used.
+Values encrypted without AAD only decrypt without it, so turning AAD on breaks
+reads of existing values until you re-encrypt them:
+
+```ts
+const migrated = secrets.rotate(value, { from: undefined, to: workspace.id })
+```
+
+`rotate(value, { from, to })` decrypts with the `from` AAD and re-encrypts with
+the `to` AAD and the current key. It always re-encrypts, even if the key
+doesn't change.
+
+## What AAD doesn't cover
+
+Secret columns can bind values to a scope, but not to a row or column: the
+column only sees the value, not the row it belongs to. To bind a value to a
+row, encrypt it yourself with the row ID in the AAD and store it through an
+`'encrypted'` column:
+
+```ts
+const aad = `${workspace.id}:${row.id}`
+const encrypted = secrets.encrypt(token, { aad })
+const plaintext = secrets.decrypt(row.token, { aad })
+```

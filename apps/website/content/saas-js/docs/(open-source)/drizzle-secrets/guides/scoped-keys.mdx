@@ -1,0 +1,225 @@
+---
+title: Scoped keys
+description: Give each workspace its own encryption key, loaded from a KMS and scoped to the request.
+---
+
+With a single `ENCRYPTION_KEY`, every tenant's secrets share one key. Scoped
+keys give each scope, usually a workspace, its own keys. That gets you:
+
+- **Isolation.** A value from one workspace can't be decrypted while another
+  workspace is active, even if it's copied into the wrong row.
+- **Crypto-shredding.** Delete a workspace's key and all of its values become
+  unreadable, including copies in backups.
+- **Per-workspace rotation**, and a path to customer-managed keys.
+
+Scoped keys live in the `drizzle-secrets/context` entry. They work with
+Postgres and SQLite columns alike.
+
+## How it works
+
+Each workspace gets a random 32-byte data key. You store only the data key
+encrypted ("wrapped") by your KMS, for example in a column on the `workspaces`
+table. When a request comes in, drizzle-secrets loads the workspace's keys
+through your `load` function, caches them in memory, and makes them active for
+the rest of the request.
+
+The KMS is called once per workspace per cache period, not once per value.
+Encryption itself stays local AES-256-GCM.
+
+## Set up the key context
+
+```ts title="db/secret.ts"
+import { createKeyContext } from 'drizzle-secrets/context'
+import { createDrizzleSecret } from 'drizzle-secrets/pg'
+
+export const keyContext = createKeyContext({
+  load: async (workspaceId) => {
+    const ws = await getWorkspace(workspaceId)
+    return {
+      keys: { v1: await unwrapKey(ws.wrappedKey, workspaceId) },
+      current: 'v1',
+    }
+  },
+})
+
+export const secret = createDrizzleSecret(keyContext)
+```
+
+`load` returns the scope's keys by version and the version to use for new
+writes. Keys can be base64 strings or 32-byte Buffers, so the plaintext from a
+KMS decrypt can be passed as is. Versions can't contain `.` or `$`.
+
+Declare columns with `secret()` as usual. Nothing in the schema changes.
+
+### Wrapping keys with AWS KMS
+
+Create the key when you create the workspace:
+
+```ts
+import { DecryptCommand, GenerateDataKeyCommand, KMSClient } from '@aws-sdk/client-kms'
+
+const kms = new KMSClient({})
+
+export async function createWrappedKey(workspaceId: string) {
+  const { CiphertextBlob } = await kms.send(
+    new GenerateDataKeyCommand({
+      KeyId: process.env.KMS_KEY_ARN,
+      KeySpec: 'AES_256',
+      EncryptionContext: { workspaceId },
+    }),
+  )
+  return Buffer.from(CiphertextBlob!).toString('base64') // store this
+}
+
+export async function unwrapKey(wrappedKey: string, workspaceId: string) {
+  const { Plaintext } = await kms.send(
+    new DecryptCommand({
+      CiphertextBlob: Buffer.from(wrappedKey, 'base64'),
+      EncryptionContext: { workspaceId },
+    }),
+  )
+  return Buffer.from(Plaintext!)
+}
+```
+
+`EncryptionContext` ties the wrapped key to the workspace, so KMS refuses to
+unwrap it for any other workspace. Google Cloud KMS, Azure Key Vault and Vault
+Transit work the same way: generate or encrypt a data key once, decrypt it in
+`load`.
+
+<Callout>
+  One KMS key wraps all the workspace data keys. Don't create a KMS key per
+  workspace: KMS keys are billed per key per month, and you'd hit rate limits
+  sooner.
+</Callout>
+
+## In requests: `run()`
+
+Activate the workspace in middleware. Everything inside `next()`, including
+async work it starts, uses that workspace's keys:
+
+```ts title="middleware.ts"
+app.use((c, next) => keyContext.run(c.get('workspaceId'), next))
+```
+
+```ts title="routes/integrations.ts"
+// Encrypted with the active workspace's key.
+await db.insert(integrations).values({ id, workspaceId, accessToken })
+
+// Decrypted with the same key.
+const [row] = await db.select().from(integrations).where(eq(integrations.id, id))
+
+// Manual encryption in the same scope.
+const encrypted = keyContext.secrets.encrypt(webhookSecret)
+```
+
+`run()` returns a promise with the result of the function you pass.
+`keyContext.current()` returns `{ scopeId, keyId }` for the active scope, or
+`undefined`.
+
+### Background jobs
+
+Jobs that read or write the database use `run()` too, once per workspace:
+
+```ts
+for (const ws of workspaces) {
+  await keyContext.run(ws.id, () => syncIntegrations(ws.id))
+}
+```
+
+## Outside a scope: `forScope()`
+
+`forScope()` returns a `Secrets` instance bound to one workspace, for calling
+`encrypt` and `decrypt` yourself where no scope is active, such as a script:
+
+```ts
+const secrets = await keyContext.forScope(ws.id)
+const token = secrets.decrypt(ciphertext)
+```
+
+It doesn't affect columns. Columns always use the scope activated by `run()`,
+so for database reads and writes, use `run()`.
+
+## Safety checks
+
+- **No silent fallback.** Encrypting with no active scope throws. A forgotten
+  `run()` fails loudly instead of encrypting with a shared key.
+- **No cross-scope reads.** Decrypting another workspace's value throws:
+  `Value belongs to scope "ws_a", but the active scope is "ws_b"`.
+- **AAD.** Each value is also bound to its scope ID with
+  [AAD](/packages/drizzle-secrets/docs/guides/aad), so scopes stay separate even
+  if `load` returns the same key for several of them. Turn it off with
+  `aad: false`.
+
+Key IDs in the ciphertext are `<scopeId>.<version>`, such as
+`enc$ws_123.v1$...`. Scope IDs can contain dots but not `$`.
+
+## Caching
+
+Loaded keys are cached in memory, by default for 5 minutes and up to 1,000
+scopes, evicting the least recently used. Concurrent requests for the same
+workspace share one `load` call, and a failed load isn't cached.
+
+```ts
+createKeyContext({
+  load,
+  cache: { ttl: 60_000, max: 10_000 }, // or `cache: false` to load every time
+})
+```
+
+Call `keyContext.invalidate(workspaceId)` after changing a workspace's keys,
+or `keyContext.invalidate()` to clear the whole cache.
+
+## Rotate a workspace's key
+
+1. Create a new wrapped key and store it next to the old one.
+2. Return both from `load`, with the new version as `current`:
+   ```ts
+   return {
+     keys: { v1: await unwrapKey(ws.keyV1, ws.id), v2: await unwrapKey(ws.keyV2, ws.id) },
+     current: 'v2',
+   }
+   ```
+3. Call `keyContext.invalidate(ws.id)`. New writes now use `v2`.
+4. Re-encrypt existing values inside `run()`, as in
+   [Key rotation](/packages/drizzle-secrets/docs/guides/key-rotation), using
+   `keyContext.secrets.needsRotation()` and `keyContext.secrets.rotate()`.
+5. Remove `v1` once nothing uses it.
+
+To delete a workspace's data for good, delete its wrapped keys and call
+`invalidate`.
+
+## Adopting scoped keys
+
+Values written before you adopted scoped keys use your global key. Pass it as
+`fallbackKeys` to keep reading them:
+
+```ts
+export const keyContext = createKeyContext({
+  load,
+  fallbackKeys: { default: process.env.ENCRYPTION_KEY! },
+})
+```
+
+Fallback keys are only used to decrypt, never to encrypt, and are read without
+AAD. To move a value to the workspace key, rotate it inside the workspace's
+scope. That re-encrypts it with the workspace key and adds AAD in one step:
+
+```ts
+await keyContext.run(ws.id, async () => {
+  const rows = await db
+    .select()
+    .from(integrationsRaw) // a table with secret columns in 'encrypted' mode
+    .where(eq(integrationsRaw.workspaceId, ws.id))
+
+  for (const row of rows) {
+    if (!row.accessToken || !keyContext.secrets.needsRotation(row.accessToken)) continue
+    await db
+      .update(integrationsRaw)
+      .set({ accessToken: keyContext.secrets.rotate(row.accessToken) })
+      .where(eq(integrationsRaw.id, row.id))
+  }
+})
+```
+
+Once every value is moved, remove `fallbackKeys`.

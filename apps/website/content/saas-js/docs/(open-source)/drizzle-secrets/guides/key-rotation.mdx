@@ -16,7 +16,7 @@ key. Reads find the right key from the ID stored in the value.
 ## Configure multiple keys
 
 ```ts title="db/secret.ts"
-import { createDrizzleSecret } from 'drizzle-secrets/drizzle'
+import { createDrizzleSecret } from 'drizzle-secrets/pg'
 
 export const secret = createDrizzleSecret({
   keys: {
@@ -72,3 +72,8 @@ for (const row of rows) {
 `needsRotation` returns `true` when a value was encrypted with a key other
 than the current one. `rotate` decrypts and re-encrypts such values, and
 returns values that already use the current key unchanged.
+
+With [scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys), each
+workspace has its own key versions. Rotate a workspace by returning the new
+version from `load`, then run the same loop inside `keyContext.run()`. See
+[Rotate a workspace's key](/packages/drizzle-secrets/docs/guides/scoped-keys#rotate-a-workspaces-key).

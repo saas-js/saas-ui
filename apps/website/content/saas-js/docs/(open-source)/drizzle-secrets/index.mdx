@@ -27,6 +27,11 @@ Drizzle Secrets puts both concerns in the schema:
 - 🔁 **Key rotation.** Every ciphertext records the ID of the key that
   encrypted it, so old keys keep decrypting while new writes use the
   current one.
+- 🏢 **Keys per workspace.** Give each workspace its own key, loaded from
+  your KMS and scoped to the request, with
+  [scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys).
+- 🔗 **AAD.** Bind values to a workspace, so a value copied into another
+  workspace can't be decrypted there.
 - 🧩 **Incremental adoption.** Existing plaintext rows are still readable,
   so you can switch a column over without a big-bang migration.
 - 🛠️ **CLI.** Generate keys and encrypt or decrypt values from the terminal.
@@ -39,7 +44,7 @@ npx drizzle-secrets generate-key # → put the output in ENCRYPTION_KEY
 ```
 
 ```ts
-import { createDrizzleSecret, expose } from 'drizzle-secrets/drizzle'
+import { createDrizzleSecret, expose } from 'drizzle-secrets/pg'
 import { pgTable, text } from 'drizzle-orm/pg-core'
 
 const secret = createDrizzleSecret(process.env.ENCRYPTION_KEY!)
@@ -69,11 +74,11 @@ and [Basic usage](/packages/drizzle-secrets/docs/getting-started/basic-usage).
 
 ## Scope
 
-- Postgres only for now. The column is built on `drizzle-orm/pg-core` and is
-  stored as `text`.
+- Postgres and SQLite. Import from `drizzle-secrets/pg` or
+  `drizzle-secrets/sqlite`. Columns are stored as `text` on both.
 - It encrypts single values. It isn't a key management service: you supply
-  the keys, usually from environment variables or your platform's secret
-  store.
+  the keys, from environment variables, your platform's secret store, or a
+  KMS with [scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys).
 - Encrypted columns can't be filtered, sorted, or indexed by their plaintext.
   Every write uses a random IV, so the same input never produces the same
   ciphertext twice.

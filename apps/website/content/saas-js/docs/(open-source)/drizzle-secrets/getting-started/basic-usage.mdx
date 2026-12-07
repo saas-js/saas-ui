@@ -9,15 +9,23 @@ description: Declare encrypted columns, write to them, and read them back safely
 global state: the key lives inside the function you get back.
 
 ```ts title="db/secret.ts"
-import { createDrizzleSecret } from 'drizzle-secrets/drizzle'
+import { createDrizzleSecret } from 'drizzle-secrets/pg'
 
 export const secret = createDrizzleSecret(process.env.ENCRYPTION_KEY!)
 ```
+
+For SQLite, import from `drizzle-secrets/sqlite` instead. Everything else on
+this page is the same.
+
+To give each workspace its own key, pass a key context instead of a key. See
+[Scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys).
 
 ## Declare secret columns
 
 Use `secret(name, options?)` like any other column builder. The column is
 stored as `text`.
+
+With SQLite, use `sqliteTable` from `drizzle-orm/sqlite-core`.
 
 ```ts title="db/schema.ts"
 import { pgTable, text, timestamp } from 'drizzle-orm/pg-core'
@@ -79,7 +87,7 @@ console.log(row.refreshToken) // SecretValue(••••9f2c)
 When you actually need the value, unwrap it with `expose()`:
 
 ```ts
-import { expose } from 'drizzle-secrets/drizzle'
+import { expose } from 'drizzle-secrets/pg'
 
 const octokit = new Octokit({ auth: expose(row.refreshToken) })
 ```

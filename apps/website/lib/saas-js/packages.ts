@@ -61,10 +61,11 @@ export const packages: SjsPackage[] = [
     npmUrl: 'https://www.npmjs.com/package/drizzle-secrets',
     group: 'data',
     features: [
-      'Encrypted Postgres columns with AES-256-GCM',
+      'Encrypted Postgres and SQLite columns with AES-256-GCM',
       'Masked reads by default (••••1234), configurable per column',
       'SecretValue wrapper that stays masked in logs, JSON, and template strings',
       'Key IDs in every ciphertext for zero-downtime rotation',
+      'Per-workspace keys from your KMS, scoped to each request',
       'Reads existing plaintext rows, so you can adopt it incrementally',
       'CLI to generate keys and encrypt or decrypt values',
     ],

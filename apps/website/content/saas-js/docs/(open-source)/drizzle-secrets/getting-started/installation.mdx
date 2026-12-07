@@ -13,6 +13,22 @@ npm install drizzle-secrets
 `node:crypto`, so it runs on Node.js, Bun, and Deno, and on any edge runtime
 with Node.js compatibility enabled.
 
+## Entry points
+
+| Import                    | Use it for                                                                   |
+| ------------------------- | ---------------------------------------------------------------------------- |
+| `drizzle-secrets/pg`      | Postgres columns (`drizzle-orm/pg-core`)                                     |
+| `drizzle-secrets/sqlite`  | SQLite columns (`drizzle-orm/sqlite-core`): libSQL/Turso, better-sqlite3, `bun:sqlite`, `node:sqlite`, D1 |
+| `drizzle-secrets/context` | [Scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys), such as a key per workspace |
+| `drizzle-secrets`         | Encrypting and decrypting without Drizzle                                    |
+
+Both dialects have the same API and the same ciphertext format.
+
+<Callout>
+  `drizzle-secrets/drizzle` is deprecated. It still works and is the same as
+  `drizzle-secrets/pg`, but will be removed in a future major version.
+</Callout>
+
 ## Generate a key
 
 Keys are 32 random bytes (256 bits), base64-encoded. Generate one with the
@@ -38,3 +54,4 @@ ENCRYPTION_KEY="q0b3...base64...="
 
 - [Basic usage](/packages/drizzle-secrets/docs/getting-started/basic-usage): declare secret columns and read them back.
 - [Key rotation](/packages/drizzle-secrets/docs/guides/key-rotation): set things up so you can change keys later.
+- [Scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys): give each workspace its own key.

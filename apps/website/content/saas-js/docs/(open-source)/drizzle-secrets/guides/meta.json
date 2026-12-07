@@ -1,4 +1,4 @@
 {
   "title": "Guides",
-  "pages": ["read-modes", "key-rotation"]
+  "pages": ["read-modes", "key-rotation", "scoped-keys", "aad"]
 }

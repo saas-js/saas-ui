@@ -39,7 +39,7 @@ get the plaintext is `expose(value)`, which makes every use of the real value
 easy to grep for.
 
 ```ts
-import { expose } from 'drizzle-secrets/drizzle'
+import { expose } from 'drizzle-secrets/pg'
 
 const client = new Stripe(expose(row.secretKey))
 ```

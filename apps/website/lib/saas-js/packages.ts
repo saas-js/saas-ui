@@ -66,6 +66,7 @@ export const packages: SjsPackage[] = [
       'SecretValue wrapper that stays masked in logs, JSON, and template strings',
       'Key IDs in every ciphertext for zero-downtime rotation',
       'Per-workspace keys from your KMS, scoped to each request',
+      'Works with Better Auth to encrypt its OAuth tokens',
       'Reads existing plaintext rows, so you can adopt it incrementally',
       'CLI to generate keys and encrypt or decrypt values',
     ],

@@ -32,6 +32,8 @@ Drizzle Secrets puts both concerns in the schema:
   [scoped keys](/packages/drizzle-secrets/docs/guides/scoped-keys).
 - 🔗 **AAD.** Bind values to a workspace, so a value copied into another
   workspace can't be decrypted there.
+- 🤝 **Works with Better Auth.** Encrypt the OAuth tokens Better Auth stores,
+  with [one change to its schema](/packages/drizzle-secrets/docs/guides/better-auth).
 - 🧩 **Incremental adoption.** Existing plaintext rows are still readable,
   so you can switch a column over without a big-bang migration.
 - 🛠️ **CLI.** Generate keys and encrypt or decrypt values from the terminal.

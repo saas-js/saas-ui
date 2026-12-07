@@ -1,0 +1,154 @@
+---
+title: Better Auth
+description: Encrypt the OAuth tokens Better Auth stores, with key rotation and the same keys as your other secrets.
+---
+
+When users sign in with GitHub, Google or any other OAuth provider, Better Auth
+stores the provider's access token, refresh token and ID token in its `account`
+table. By default they're stored in plaintext. A refresh token is a long-lived
+credential for the user's account at that provider, so it belongs encrypted at
+rest.
+
+Drizzle Secrets encrypts those columns with no changes to your Better Auth
+config. Better Auth keeps reading, refreshing and returning tokens as usual;
+the database only ever holds ciphertext.
+
+## Set it up
+
+<Steps>
+  <Step>
+
+### Create a column factory
+
+Use a single key or a key map. Don't use a
+[key context](/packages/drizzle-secrets/docs/guides/scoped-keys) here: sign-in
+happens before any workspace is known, so there's no active scope to encrypt
+with.
+
+```ts title="db/secret.ts"
+import { createDrizzleSecret } from 'drizzle-secrets/pg'
+
+export const secret = createDrizzleSecret(process.env.ENCRYPTION_KEY!)
+```
+
+  </Step>
+  <Step>
+
+### Make the token columns secret
+
+In the `account` table of your Better Auth schema (the one
+`npx @better-auth/cli generate` writes), replace the three token columns with
+secret columns in `'plaintext'` mode:
+
+```ts title="db/auth-schema.ts"
+import { pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+
+import { secret } from './secret'
+
+export const account = pgTable('account', {
+  id: text('id').primaryKey(),
+  accountId: text('account_id').notNull(),
+  providerId: text('provider_id').notNull(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade' }),
+  accessToken: secret('access_token', { mode: 'plaintext' }), // [!code highlight]
+  refreshToken: secret('refresh_token', { mode: 'plaintext' }), // [!code highlight]
+  idToken: secret('id_token', { mode: 'plaintext' }), // [!code highlight]
+  accessTokenExpiresAt: timestamp('access_token_expires_at'),
+  refreshTokenExpiresAt: timestamp('refresh_token_expires_at'),
+  scope: text('scope'),
+  password: text('password'),
+  createdAt: timestamp('created_at').notNull(),
+  updatedAt: timestamp('updated_at').notNull(),
+})
+```
+
+Secret columns are `text`, like the columns they replace, so there's no
+database migration.
+
+  </Step>
+  <Step>
+
+### Pass the schema to Better Auth as usual
+
+```ts title="auth.ts"
+import { betterAuth } from 'better-auth'
+import { drizzleAdapter } from 'better-auth/adapters/drizzle'
+
+import { db } from './db'
+import * as schema from './db/auth-schema'
+
+export const auth = betterAuth({
+  database: drizzleAdapter(db, { provider: 'pg', schema }),
+  socialProviders: {
+    github: {
+      clientId: process.env.GITHUB_CLIENT_ID!,
+      clientSecret: process.env.GITHUB_CLIENT_SECRET!,
+    },
+  },
+})
+```
+
+  </Step>
+</Steps>
+
+That's all. After a sign-in, the `account` row looks like this:
+
+```
+access_token   enc$default$q2b7…$Xk3f…$Vd9a…
+refresh_token  enc$default$Lm0c…$9Rta…$c1Hw…
+```
+
+For SQLite, import `createDrizzleSecret` from `drizzle-secrets/sqlite` and use
+`sqliteTable`. Everything else is the same.
+
+## Why `'plaintext'` mode
+
+The default `'masked'` mode won't work here. Better Auth reads tokens back to
+refresh them, sends the refresh token to the provider, and returns access
+tokens from `auth.api.getAccessToken()`. With a masked column, it would send
+`••••1234` to the provider and the refresh would fail. `'decrypt'` mode doesn't
+work either, because Better Auth expects strings, not `SecretValue` objects.
+
+`'plaintext'` columns encrypt on write and return the decrypted string on read.
+Nothing masks the value, so be careful in your own queries on the `account`
+table: select only the columns you need, and keep tokens out of logs and API
+responses.
+
+We tested this end to end with Better Auth 1.6, on Postgres and SQLite: OAuth
+sign-in, an expired access token, and the refresh through `getAccessToken()`.
+
+## Existing accounts
+
+Reads of values that aren't encrypted return them unchanged, so existing
+accounts keep working after you switch the columns over. Better Auth encrypts
+a token the next time it writes it, for example on the next refresh. To encrypt
+everything right away, write the values back once:
+
+```ts
+const rows = await db
+  .select({ id: account.id, accessToken: account.accessToken, refreshToken: account.refreshToken, idToken: account.idToken })
+  .from(account)
+
+for (const row of rows) {
+  // Writing through the secret columns encrypts the values.
+  await db.update(account).set(row).where(eq(account.id, row.id))
+}
+```
+
+## Compared with `encryptOAuthTokens`
+
+Better Auth can also encrypt tokens itself with
+`account: { encryptOAuthTokens: true }`. Use one or the other, not both.
+
+|                                    | `encryptOAuthTokens`       | Drizzle Secrets                                                                   |
+| ---------------------------------- | -------------------------- | --------------------------------------------------------------------------------- |
+| Key                                | Your Better Auth secret    | A dedicated encryption key                                                        |
+| Key rotation                       | No separate rotation       | [Key IDs and rotation](/packages/drizzle-secrets/docs/guides/key-rotation)        |
+| Your other secrets                 | Not covered                | Same keys and tooling as your other secret columns                                |
+| Existing plaintext rows            | Read as-is                 | Read as-is                                                                        |
+
+If your app already stores other credentials with Drizzle Secrets, such as
+tokens for integrations, using it for Better Auth's tokens keeps all of them
+under one key setup.

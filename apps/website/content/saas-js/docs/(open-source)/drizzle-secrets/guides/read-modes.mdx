@@ -10,6 +10,7 @@ back on read:
 secret('api_key') // 'masked' (default)
 secret('refresh_token', { mode: 'decrypt' })
 secret('webhook_secret', { mode: 'encrypted' })
+secret('access_token', { mode: 'plaintext' })
 ```
 
 | Mode                 | Read returns            | Use it for                                                 |
@@ -17,6 +18,7 @@ secret('webhook_secret', { mode: 'encrypted' })
 | `'masked'` (default) | `'••••1234'`            | Values you only display, such as "API key ending in 1234". |
 | `'decrypt'`          | `SecretValue(••••1234)` | Values your server code needs to call another service.     |
 | `'encrypted'`        | `'enc$v1$...'`          | Copying, re-keying, or decrypting later with `secrets`.    |
+| `'plaintext'`        | `'sk-live-abcdef1234'`  | Columns a library reads itself, such as Better Auth's OAuth tokens. |
 
 ## `masked`
 
@@ -53,6 +55,16 @@ without needing the plaintext:
 ```ts
 const value = secret.secrets.rotate(row.webhookSecret)
 ```
+
+## `plaintext`
+
+The column decrypts the value and returns it as a plain string. Values are
+still encrypted at rest; only the read side changes. Use it for columns that a
+library reads and writes itself and needs the real value, such as
+[Better Auth's OAuth tokens](/packages/drizzle-secrets/docs/guides/better-auth).
+
+Nothing masks a `'plaintext'` read, so for columns your own code reads, prefer
+`'decrypt'`.
 
 ## Typing
 
